@@ -147,3 +147,9 @@ uv run uvicorn app:app --host 0.0.0.0 --port 8000            # Web 服务
 ## 后续扩展
 
 见 [handoff 文档](pg-hybrid-memory-demo-handoff.md) 第 4 节：L3 经验隔离表、L2 工作流接入、写入治理门控（Propose–Probe–Commit）、MCP Server 封装、Graphiti 叠加、回归评测集。
+
+## 许可证
+
+本项目采用 **MIT + No Capture License (MITNC-1.1)**，SPDX 标识 `LicenseRef-MITNC-1.1`，全文见 [LICENSE](LICENSE)，参考 <https://mitnc.info/>。
+
+注意：MITNC 属于 Source-Available 许可证，包含对"被排除方（Excluded Party）"的限制，不是 OSI 定义的开源许可证。再分发时需保留版权声明和完整许可证文本。
