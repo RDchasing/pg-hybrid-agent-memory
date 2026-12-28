@@ -1,0 +1,20 @@
+[project]
+name = "pgv-demo"
+version = "0.1.0"
+description = "PostgreSQL hybrid stack (JSONB + FTS + pgvector RRF) AI Agent Memory demo with FastAPI Web UI"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.168.5",
+    "httpx>=0.29.0",
+    "pgvector>=0.5.1",
+    "psycopg[binary]>=3.3.11",
+    "pydantic>=2.14.4",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[project.scripts]
+pgv-demo = "pgv_demo:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"

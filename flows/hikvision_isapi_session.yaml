@@ -1,0 +1,44 @@
+# L2 可执行工作流：海康威视 ISAPI Session 登录（SHA-256 挑战应答 + Cookie）
+# 凭据仅以 {{vault:...}} 占位符出现；真实口令由 L0 出口认证代理在发包时注入。
+id: hikvision-isapi-session-login
+info:
+  name: Hikvision ISAPI sessionLogin (challenge/salt + SHA-256 iterations)
+  applies_to: { vendor: hikvision, device_type: camera, firmware: ">=5.0" }
+  memory_ref: hikvision:camera:isapi
+  notes:
+    - "ErrorCode 216 = session required（需要会话），不是 404；不要误判为接口不存在。"
+    - "只读探测；严禁在 probe 阶段发送修改配置的 POST。"
+
+variables:
+  user: "{{vault:hikvision_cam.user}}"
+  pass: "{{vault:hikvision_cam.pass}}"
+
+steps:
+  - name: capabilities
+    request:
+      method: GET
+      url: "http://{{host}}:80/ISAPI/Security/sessionLogin/capabilities?username={{user}}"
+    extract:
+      sessionID: "//sessionID"
+      challenge: "//challenge"
+      salt: "//salt"
+      iterations: "//iterations"
+  - name: derive
+    compute:
+      # irreversible = sha256(user + salt + pass); 之后迭代 iterations-1 次 sha256(prev + challenge...)
+      algorithm: sha256-iterated
+      inputs: [user, salt, pass, challenge, iterations]
+      output: signature
+  - name: login
+    request:
+      method: POST
+      url: "http://{{host}}:80/ISAPI/Security/sessionLogin"
+      body_xml: |
+        <SessionLogin>
+          <userName>{{user}}</userName>
+          <password>{{signature}}</password>
+          <sessionID>{{sessionID}}</sessionID>
+          <sessionIDVersion>2</sessionIDVersion>
+        </SessionLogin>
+    expect: { status: 200 }
+    save_cookie: WebSession

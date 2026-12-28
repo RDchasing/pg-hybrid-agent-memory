@@ -1,0 +1,44 @@
+# L2 可执行工作流：大华 RPC2_Login 两步挑战应答（MD5 大写）
+# 凭据仅以 {{vault:...}} 占位符出现。
+id: dahua-rpc2-login
+info:
+  name: Dahua RPC2_Login (JSON-RPC challenge + uppercase MD5)
+  applies_to: { vendor: dahua, device_type: camera, firmware: all }
+  memory_ref: dahua:camera:dhip
+  warnings:
+    - "TCP 37777 是二进制 DHIP 协议端口，严禁发送 HTTP/curl 请求。"
+    - "仅在 TCP 80 使用 /RPC2_Login。"
+
+variables:
+  user: "{{vault:dahua_cam.user}}"
+  pass: "{{vault:dahua_cam.pass}}"
+
+steps:
+  - name: first_login
+    request:
+      method: POST
+      url: "http://{{host}}:80/RPC2_Login"
+      json:
+        method: global.login
+        params: { userName: "{{user}}", password: "", clientType: "Web3.0" }
+        id: 1
+    extract:
+      realm: "$.params.realm"
+      random: "$.params.random"
+      session: "$.session"
+  - name: derive
+    compute:
+      # pwd_hash = UPPER(MD5(user:realm:pass)); final = UPPER(MD5(user:random:pwd_hash))
+      algorithm: dahua-md5-upper
+      inputs: [user, realm, pass, random]
+      output: final_hash
+  - name: second_login
+    request:
+      method: POST
+      url: "http://{{host}}:80/RPC2_Login"
+      json:
+        method: global.login
+        session: "{{session}}"
+        params: { userName: "{{user}}", password: "{{final_hash}}", clientType: "Web3.0", authorityType: "Default" }
+        id: 2
+    expect: { json_path: "$.result", equals: true }

@@ -1,0 +1,34 @@
+# L2 可执行工作流：Ouster LiDAR v4.0 Secure Mode 登录 + HTTP 配置下发
+# 凭据仅以 {{vault:...}} 占位符出现。
+id: ouster-v4-secure-mode
+info:
+  name: Ouster v4.0 Secure Mode + POST /api/v1/sensor/config
+  applies_to: { vendor: ouster, device_type: lidar, firmware: ">=4.0" }
+  memory_ref: ouster:lidar:config
+  notes:
+    - "v4.0 起废弃 TCP 7501 明文命令接口；v2.x 的旧流程已被 superseded。"
+    - "路径大小写敏感：/api/v1/sensor/config。"
+
+variables:
+  token: "{{vault:ouster_lidar.token}}"
+
+steps:
+  - name: secure_login
+    request:
+      method: POST
+      url: "http://{{host}}:80/api/v1/user/login"
+      headers: { Authorization: "Bearer {{token}}" }
+    expect: { status: 200 }
+    extract: { session_token: "$.token" }
+  - name: read_config
+    request:
+      method: GET
+      url: "http://{{host}}:80/api/v1/sensor/config"
+      headers: { Authorization: "Bearer {{session_token}}" }
+  - name: write_config
+    # 注意：这是写操作，Curator 的 probe 阶段不得执行，仅限人工审批后的 commit 阶段
+    request:
+      method: POST
+      url: "http://{{host}}:80/api/v1/sensor/config"
+      headers: { Authorization: "Bearer {{session_token}}", Content-Type: application/json }
+      json: { lidar_mode: "1024x10", udp_dest: "{{collector_ip}}" }
